@@ -8,7 +8,7 @@ const EmailForm = () => {
     text: '',
   })
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState({ type: '', text: '' })
+  const [message, setMessage] = useState({ type: '', text: '', preview: null })
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -18,14 +18,14 @@ const EmailForm = () => {
     }))
     // Clear message when user starts typing
     if (message.text) {
-      setMessage({ type: '', text: '' })
+      setMessage({ type: '', text: '', preview: null })
     }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
-    setMessage({ type: '', text: '' })
+    setMessage({ type: '', text: '', preview: null })
 
     try {
       const response = await axios.post('/api/send-email', formData)
@@ -33,7 +33,8 @@ const EmailForm = () => {
       if (response.data.success) {
         setMessage({
           type: 'success',
-          text: 'Email sent successfully!',
+          text: response.data.message || 'Email sent successfully!',
+          preview: response.data.preview || null,
         })
         // Reset form
         setFormData({
@@ -45,12 +46,17 @@ const EmailForm = () => {
         setMessage({
           type: 'error',
           text: response.data.message || 'Failed to send email',
+          preview: null,
         })
       }
     } catch (error) {
       setMessage({
         type: 'error',
-        text: error.response?.data?.message || error.message || 'An error occurred while sending the email',
+        text:
+          error.response?.data?.message ||
+          error.message ||
+          'An error occurred while sending the email',
+        preview: error.response?.data?.preview || null,
       })
     } finally {
       setLoading(false)
@@ -129,7 +135,27 @@ const EmailForm = () => {
                 : 'bg-red-50 text-red-800 border border-red-200'
             }`}
           >
-            {message.text}
+            <p>{message.text}</p>
+            {message.preview && (
+              <div className="mt-3 text-sm text-gray-700 space-y-1">
+                <p className="font-medium">
+                  Test Mode: Emails were sent via Ethereal. Preview them:
+                </p>
+                {message.preview.message && (
+                  <a
+                    href={message.preview.message}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-indigo-600 underline font-semibold"
+                  >
+                    View Email Preview
+                  </a>
+                )}
+                {message.preview.note && (
+                  <p className="text-xs text-gray-500">{message.preview.note}</p>
+                )}
+              </div>
+            )}
           </div>
         )}
 

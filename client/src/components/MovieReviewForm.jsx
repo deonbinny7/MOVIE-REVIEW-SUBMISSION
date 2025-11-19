@@ -9,7 +9,7 @@ const MovieReviewForm = () => {
     review: '',
   })
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState({ type: '', text: '' })
+  const [message, setMessage] = useState({ type: '', text: '', preview: null })
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -19,14 +19,14 @@ const MovieReviewForm = () => {
     }))
     // Clear message when user starts typing
     if (message.text) {
-      setMessage({ type: '', text: '' })
+      setMessage({ type: '', text: '', preview: null })
     }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
-    setMessage({ type: '', text: '' })
+    setMessage({ type: '', text: '', preview: null })
 
     try {
       const response = await axios.post('/api/submit-review', formData)
@@ -34,7 +34,10 @@ const MovieReviewForm = () => {
       if (response.data.success) {
         setMessage({
           type: 'success',
-          text: 'Review submitted successfully! Check your email for confirmation.',
+          text:
+            response.data.message ||
+            'Review submitted successfully! Check your email for confirmation.',
+          preview: response.data.preview || null,
         })
         // Reset form
         setFormData({
@@ -47,12 +50,17 @@ const MovieReviewForm = () => {
         setMessage({
           type: 'error',
           text: response.data.message || 'Failed to submit review',
+          preview: null,
         })
       }
     } catch (error) {
       setMessage({
         type: 'error',
-        text: error.response?.data?.message || error.message || 'An error occurred while submitting the review',
+        text:
+          error.response?.data?.message ||
+          error.message ||
+          'An error occurred while submitting the review',
+        preview: error.response?.data?.preview || null,
       })
     } finally {
       setLoading(false)
@@ -160,7 +168,37 @@ const MovieReviewForm = () => {
                 : 'bg-red-50 text-red-800 border border-red-200'
             }`}
           >
-            {message.text}
+            <p>{message.text}</p>
+            {message.preview && (
+              <div className="mt-3 text-sm text-gray-700 space-y-1">
+                <p className="font-medium">
+                  Test Mode: Emails were sent via Ethereal. Preview them:
+                </p>
+                {message.preview.confirmation && (
+                  <a
+                    href={message.preview.confirmation}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-purple-600 underline font-semibold"
+                  >
+                    View Confirmation Email
+                  </a>
+                )}
+                {message.preview.notification && (
+                  <a
+                    href={message.preview.notification}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-purple-600 underline font-semibold block"
+                  >
+                    View Admin Notification
+                  </a>
+                )}
+                {message.preview.note && (
+                  <p className="text-xs text-gray-500">{message.preview.note}</p>
+                )}
+              </div>
+            )}
           </div>
         )}
 
